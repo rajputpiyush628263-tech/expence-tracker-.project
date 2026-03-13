@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Daily Expense Tracker System</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #4f46e5;
+            --secondary: #3b82f6;
+            --danger: #ef4444;
+            --success: #10b981;
+            --bg: #f8fafc;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; }
+
+        /* --- LANDING PAGE --- */
+        #landingPage {
+            height: 100vh;
+            background: linear-gradient(rgba(0,0,0,0.6), rgba(0,0,0,0.6)), 
+                        url('https://images.unsplash.com/photo-1554224155-6726b3ff858f?auto=format&fit=crop&q=80&w=2000');
+            background-size: cover; background-position: center;
+            display: flex; flex-direction: column; color: white; text-align: center;
+        }
+
+        .navbar { padding: 20px 5%; display: flex; justify-content: space-between; align-items: center; width: 100%; position: absolute; top: 0; }
+        .nav-right { display: flex; gap: 15px; align-items: center; }
+
+        .btn-signin-nav { background: transparent; border: 2px solid var(--danger); color: var(--danger); padding: 8px 20px; border-radius: 5px; font-weight: 700; cursor: pointer; transition: 0.3s; }
+        .btn-signin-nav:hover { background: var(--danger); color: white; }
+
+        .btn-signup-nav { background: var(--secondary); color: white; border: none; padding: 10px 25px; border-radius: 5px; font-weight: 700; cursor: pointer; }
+
+        .hero-content { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; }
+        .hero-content h1 { font-size: clamp(2.5rem, 6vw, 4.5rem); font-weight: 800; line-height: 1.1; }
+        .hero-content p { color: #f9a825; font-size: 1.5rem; font-weight: 700; margin-top: 10px; letter-spacing: 2px; }
+
+        .btn-start {
+            margin-top: 40px; padding: 18px 50px; font-size: 1.2rem; font-weight: 700; color: white;
+            background: var(--primary); border: none; border-radius: 50px; cursor: pointer;
+            box-shadow: 0 10px 20px rgba(79, 70, 229, 0.4); transition: 0.3s;
+        }
+
+        /* --- MODALS --- */
+        .modal-overlay {
+            display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.8);
+            backdrop-filter: blur(8px); z-index: 1000; align-items: center; justify-content: center;
+        }
+        .auth-card { background: white; padding: 40px; border-radius: 16px; width: 380px; text-align: center; color: #333; }
+        .auth-card h2 { margin-bottom: 20px; color: var(--primary); }
+        .auth-card input { width: 100%; padding: 12px; margin: 10px 0; border: 1px solid #ddd; border-radius: 8px; }
+        .auth-card button { width: 100%; padding: 12px; background: var(--primary); color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; margin-top: 10px; }
+        .auth-switch { margin-top: 15px; font-size: 0.9rem; color: #666; }
+        .auth-switch span { color: var(--secondary); cursor: pointer; font-weight: 600; }
+
+        /* --- DASHBOARD --- */
+        #dashboard { display: none; background: var(--bg); min-height: 100vh; padding: 20px; }
+        .dash-nav { display: flex; justify-content: space-between; align-items: center; background: white; padding: 15px 30px; border-radius: 12px; margin-bottom: 25px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); }
+        .main-grid { display: grid; grid-template-columns: repeat(12, 1fr); gap: 20px; max-width: 1300px; margin: 0 auto; }
+        
+        .report-summary { grid-column: span 12; background: #1e293b; color: white; padding: 15px; border-radius: 12px; display: flex; justify-content: space-around; margin-bottom: 5px; }
+        .stat-card { grid-column: span 4; background: white; padding: 25px; border-radius: 15px; border-bottom: 4px solid var(--primary); }
+        .form-box { grid-column: span 4; background: white; padding: 25px; border-radius: 15px; }
+        .form-box input, .form-box select { width: 100%; padding: 12px; margin-bottom: 12px; border: 1px solid #e2e8f0; border-radius: 8px; }
+        .charts-box { grid-column: span 8; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .chart-card { background: white; padding: 20px; border-radius: 15px; height: 320px; }
+        .table-box { grid-column: span 12; background: white; padding: 25px; border-radius: 15px; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { text-align: left; padding: 15px; border-bottom: 1px solid #f1f5f9; }
+
+        /* --- CALC --- */
+        #calcModal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 2000; align-items: center; justify-content: center; }
+        .calc-body { background: #1e293b; padding: 20px; border-radius: 20px; width: 300px; }
+        .calc-display { width: 100%; padding: 15px; font-size: 1.8rem; text-align: right; background: #334155; color: white; border-radius: 10px; border: none; margin-bottom: 10px; }
+        .calc-btns { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+        .calc-btns button { padding: 15px; border-radius: 8px; border: none; cursor: pointer; background: #475569; color: white; font-weight: bold; }
+
+        @media (max-width: 900px) { .stat-card, .form-box, .charts-box { grid-column: span 12; } .charts-box { grid-template-columns: 1fr; } .report-summary { flex-direction: column; gap: 10px; text-align: center; } }
+    </style>
+</head>
+<body>
+
+    <div id="landingPage">
+        <div class="navbar">
+            <div style="font-size: 28px; cursor: pointer;">☰</div>
+            <div class="nav-right">
+                <button class="btn-signin-nav" onclick="openAuth('login')">Sign In</button>
+                <button class="btn-signup-nav" onclick="openAuth('register')">Sign Up</button>
+            </div>
+        </div>
+        <div class="hero-content">
+            <h1>Daily Expense<br>Tracker System</h1>
+            <p>Self-Paced Projects</p>
+            <button class="btn-start" onclick="openAuth('register')">Start Now</button>
+        </div>
+    </div>
+
+    <div id="authOverlay" class="modal-overlay">
+        <div class="auth-card" id="authCard">
+            <h2 id="authTitle">Create Account</h2>
+            <input type="text" id="authUser" placeholder="Username">
+            <input type="password" id="authPass" placeholder="Password">
+            <button id="authBtn" onclick="handleAuth()">Register Now</button>
+            <p class="auth-switch" id="authSwitchText">Already have an account? <span onclick="openAuth('login')">Login</span></p>
+            <p onclick="closeAuth()" style="margin-top:15px; cursor:pointer; color:gray; font-size: 0.8rem;">Go Back</p>
+        </div>
+    </div>
+
+    <div id="dashboard">
+        <div class="dash-nav">
+            <div><h2 id="userTag" style="color: var(--primary);">Welcome</h2></div>
+            <div>
+                <button onclick="showCalc()" style="padding:10px 15px; cursor:pointer; border-radius: 8px; border: 1px solid #ddd; background: white; font-weight: 600;">🧮 Calculator</button>
+                <button onclick="logout()" style="padding:10px 20px; cursor:pointer; background:var(--danger); color:white; border:none; border-radius: 8px; margin-left:10px; font-weight: 600;">Logout</button>
+            </div>
+        </div>
+
+        <div class="main-grid">
+            <div class="report-summary">
+                <div>Monthly Spent: <span id="monthSpent" style="color: var(--danger);">₹0</span></div>
+                <div>Monthly Investment: <span id="monthInv" style="color: var(--success);">₹0</span></div>
+            </div>
+
+            <div class="stat-card"><h3>Total Spent</h3><div id="totalAmt" style="font-size:2rem; font-weight:bold;">₹0</div></div>
+            <div class="stat-card" style="border-color: #f59e0b;"><h3>Transactions</h3><div id="totalCount" style="font-size:2rem; font-weight:bold;">0</div></div>
+            <div class="stat-card" style="border-color: var(--success);"><h3>Top Category</h3><div id="topCat" style="font-size:1.5rem; font-weight:bold;">-</div></div>
+
+            <div class="form-box">
+                <h3 style="margin-bottom: 15px;">Add Entry</h3>
+                <input type="date" id="dateInput">
+                <input type="text" id="titleInput" placeholder="Description">
+                <select id="catInput">
+                    <option>Food</option>
+                    <option>Travel</option>
+                    <option>Bills</option>
+                    <option>Shopping</option>
+                    <option style="font-weight: bold; color: green;">Investment</option>
+                </select>
+                <select id="modeInput">
+                    <option>Cash</option>
+                    <option>UPI/Online</option>
+                    <option>Card</option>
+                </select>
+                <input type="number" id="amtInput" placeholder="Amount (₹)">
+                <button onclick="addExpense()" style="width:100%; background:var(--primary); color:white; padding:12px; border:none; border-radius:8px; cursor:pointer; font-weight: 700;">Add Transaction</button>
+            </div>
+            <div class="charts-box">
+                <div class="chart-card"><canvas id="pieChart"></canvas></div>
+                <div class="chart-card"><canvas id="barChart"></canvas></div>
+            </div>
+            <div class="table-box">
+                <h3 style="margin-bottom: 15px;">Recent History</h3>
+                <table>
+                    <thead><tr><th>Date</th><th>Title</th><th>Category</th><th>Mode</th><th>Amount</th><th>Action</th></tr></thead>
+                    <tbody id="tableBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div id="calcModal">
+        <div class="calc-body">
+            <input id="calcDisplay" class="calc-display" readonly value="0">
+            <div class="calc-btns">
+                <button onclick="cInp('7')">7</button><button onclick="cInp('8')">8</button><button onclick="cInp('9')">9</button><button onclick="cInp('/')">/</button>
+                <button onclick="cInp('4')">4</button><button onclick="cInp('5')">5</button><button onclick="cInp('6')">6</button><button onclick="cInp('*')">*</button>
+                <button onclick="cInp('1')">1</button><button onclick="cInp('2')">2</button><button onclick="cInp('3')">3</button><button onclick="cInp('-')">-</button>
+                <button onclick="cInp('0')">0</button><button onclick="cInp('.')">.</button><button onclick="cRes()" style="background:var(--success);">=</button><button onclick="cInp('+')">+</button>
+                <button onclick="cClear()" style="grid-column: span 4; background:var(--danger); margin-top:5px;">Clear</button>
+            </div>
+            <button onclick="hideCalc()" style="width:100%; margin-top:10px; background:none; border:none; color:#94a3b8; cursor:pointer;">Close</button>
+        </div>
+    </div>
+
+    <script>
+        let users = JSON.parse(localStorage.getItem('expense_users')) || {};
+        let currentUser = null;
+        let pChart = null;
+        let bChart = null;
+        let currentMode = 'register';
+
+        function openAuth(mode) {
+            currentMode = mode;
+            document.getElementById('authOverlay').style.display = 'flex';
+            if(mode === 'register') {
+                document.getElementById('authTitle').innerText = "Create Account";
+                document.getElementById('authBtn').innerText = "Register Now";
+                document.getElementById('authSwitchText').innerHTML = `Already have an account? <span onclick="openAuth('login')">Login</span>`;
+            } else {
+                document.getElementById('authTitle').innerText = "System Login";
+                document.getElementById('authBtn').innerText = "Access Dashboard";
+                document.getElementById('authSwitchText').innerHTML = `Don't have an account? <span onclick="openAuth('register')">Register</span>`;
+            }
+        }
+
+        function closeAuth() { document.getElementById('authOverlay').style.display = 'none'; }
+
+        function handleAuth() {
+            let u = document.getElementById('authUser').value.trim();
+            let p = document.getElementById('authPass').value.trim();
+
+            if(!u || !p) { alert("Please fill all fields"); return; }
+
+            if(currentMode === 'register') {
+                if(users[u]) { alert("Username already exists!"); return; }
+                users[u] = { password: p, expenses: [] };
+                localStorage.setItem('expense_users', JSON.stringify(users));
+                alert("Registration Successful! Please Login.");
+                openAuth('login');
+            } else {
+                if(users[u] && users[u].password === p) {
+                    currentUser = u;
+                    loadDashboard();
+                } else {
+                    alert("Invalid Username or Password!");
+                }
+            }
+        }
+
+        function loadDashboard() {
+            document.getElementById('landingPage').style.display = 'none';
+            document.getElementById('authOverlay').style.display = 'none';
+            document.getElementById('dashboard').style.display = 'block';
+            document.getElementById('userTag').innerText = "Welcome, " + currentUser;
+            initCharts();
+            updateUI();
+        }
+
+        function addExpense() {
+            let date = document.getElementById('dateInput').value;
+            let title = document.getElementById('titleInput').value;
+            let cat = document.getElementById('catInput').value;
+            let mode = document.getElementById('modeInput').value;
+            let amt = Number(document.getElementById('amtInput').value);
+
+            if(!date || !amt || !title) { alert("Please fill all details"); return; }
+
+            users[currentUser].expenses.push({ date, title, cat, mode, amt, id: Date.now() });
+            localStorage.setItem('expense_users', JSON.stringify(users));
+            
+            updateUI();
+            document.getElementById('titleInput').value = "";
+            document.getElementById('amtInput').value = "";
+        }
+
+        function delExp(id) {
+            users[currentUser].expenses = users[currentUser].expenses.filter(e => e.id !== id);
+            localStorage.setItem('expense_users', JSON.stringify(users));
+            updateUI();
+        }
+
+        function updateUI() {
+            let tbody = document.getElementById('tableBody');
+            tbody.innerHTML = "";
+            let total = 0, mSpent = 0, mInv = 0;
+            let catStats = {};
+            let currentMonth = new Date().getMonth();
+            let currentYear = new Date().getFullYear();
+
+            users[currentUser].expenses.forEach(ex => {
+                total += ex.amt;
+                catStats[ex.cat] = (catStats[ex.cat] || 0) + ex.amt;
+
+                let d = new Date(ex.date);
+                if(d.getMonth() === currentMonth && d.getFullYear() === currentYear) {
+                    if(ex.cat === 'Investment') mInv += ex.amt;
+                    else mSpent += ex.amt;
+                }
+
+                tbody.innerHTML += `<tr>
+                    <td>${ex.date}</td>
+                    <td style="font-weight: 600;">${ex.title}</td>
+                    <td><span style="background:#e0e7ff; color:var(--primary); padding:4px 10px; border-radius:15px; font-size:0.8rem;">${ex.cat}</span></td>
+                    <td><small>${ex.mode}</small></td>
+                    <td style="font-weight: 700;">₹${ex.amt}</td>
+                    <td><button onclick="delExp(${ex.id})" style="color:red; border:none; background:none; cursor:pointer;">Delete</button></td>
+                </tr>`;
+            });
+
+            document.getElementById('totalAmt').innerText = "₹" + total;
+            document.getElementById('monthSpent').innerText = "₹" + mSpent;
+            document.getElementById('monthInv').innerText = "₹" + mInv;
+            document.getElementById('totalCount').innerText = users[currentUser].expenses.length;
+            let top = Object.keys(catStats).reduce((a, b) => catStats[a] > catStats[b] ? a : b, "-");
+            document.getElementById('topCat').innerText = top;
+            refreshCharts(catStats);
+        }
+
+        function initCharts() {
+            const ctxP = document.getElementById('pieChart').getContext('2d');
+            const ctxB = document.getElementById('barChart').getContext('2d');
+            if(pChart) pChart.destroy();
+            if(bChart) bChart.destroy();
+            pChart = new Chart(ctxP, { type: 'doughnut', data: { labels: [], datasets: [{ data: [], backgroundColor: ['#4f46e5','#10b981','#f59e0b','#ef4444','#8b5cf6'] }] }, options: { maintainAspectRatio: false } });
+            bChart = new Chart(ctxB, { type: 'bar', data: { labels: [], datasets: [{ label: 'Spent', data: [], backgroundColor: '#4f46e5' }] }, options: { maintainAspectRatio: false } });
+        }
+
+        function refreshCharts(stats) {
+            if(!pChart) return;
+            pChart.data.labels = Object.keys(stats);
+            pChart.data.datasets[0].data = Object.values(stats);
+            pChart.update();
+            bChart.data.labels = Object.keys(stats);
+            bChart.data.datasets[0].data = Object.values(stats);
+            bChart.update();
+        }
+
+        function logout() { location.reload(); }
+        function showCalc() { document.getElementById('calcModal').style.display='flex'; }
+        function hideCalc() { document.getElementById('calcModal').style.display='none'; }
+        function cInp(v) { let d = document.getElementById('calcDisplay'); if(d.value === '0') d.value = v; else d.value += v; }
+        function cClear() { document.getElementById('calcDisplay').value = '0'; }
+        function cRes() { try { document.getElementById('calcDisplay').value = eval(document.getElementById('calcDisplay').value); } catch { alert("Invalid"); cClear(); } }
+    </script>
+</body>
+</html>
